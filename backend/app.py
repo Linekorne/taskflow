@@ -4,7 +4,9 @@ from flask import Flask, jsonify
 
 from models import Task, db
 
-app = Flask(__name__)
+BASE_DIR = Path(__file__).resolve().parent
+# instance_path задан явно, чтобы app.py и seed.py работали с одним файлом БД
+app = Flask(__name__, instance_path=str(BASE_DIR / "instance"))
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///taskflow.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
