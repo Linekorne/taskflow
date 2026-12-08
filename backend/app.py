@@ -3,7 +3,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request
 
-from models import Project, Task, db
+from models import Comment, Project, Task, db
 
 BASE_DIR = Path(__file__).resolve().parent
 # instance_path задан явно, чтобы app.py и seed.py работали с одним файлом БД
@@ -119,6 +119,51 @@ def delete_task(task_id):
     db.session.delete(task)
     db.session.commit()
     return "", 204
+
+
+@app.post("/projects")
+def create_project():
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    if not name:
+        return error("name is required", 400)
+    if Project.query.filter_by(name=name).first():
+        return error("project already exists", 409)
+    project = Project(name=name)
+    db.session.add(project)
+    db.session.commit()
+    return jsonify({"id": project.id, "name": project.name}), 201
+
+
+@app.get("/projects/<int:project_id>/tasks")
+def project_tasks(project_id):
+    project = db.session.get(Project, project_id)
+    if project is None:
+        return error("project not found", 404)
+    return jsonify([task_to_dict(task) for task in project.tasks])
+
+
+@app.post("/tasks/<int:task_id>/comments")
+def add_comment(task_id):
+    task = db.session.get(Task, task_id)
+    data = request.get_json(silent=True) or {}
+    text = str(data.get("text", "")).strip()
+    if task is None:
+        return error("task not found", 404)
+    if not text:
+        return error("text is required", 400)
+    comment = Comment(text=text, task_id=task_id)
+    db.session.add(comment)
+    db.session.commit()
+    return jsonify({"id": comment.id, "text": comment.text}), 201
+
+
+@app.get("/tasks/<int:task_id>/comments")
+def get_comments(task_id):
+    task = db.session.get(Task, task_id)
+    if task is None:
+        return error("task not found", 404)
+    return jsonify([{"id": c.id, "text": c.text} for c in task.comments])
 
 
 if __name__ == "__main__":
