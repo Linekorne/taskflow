@@ -1,9 +1,17 @@
 # учебная версия API: CRUD задач
+import logging
 from pathlib import Path
 
 from flask import Flask, jsonify, request
 
+from auth import auth_bp, bcrypt
 from models import Comment, Project, Task, db
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[logging.FileHandler("app.log"), logging.StreamHandler()],
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 # instance_path задан явно, чтобы app.py и seed.py работали с одним файлом БД
@@ -13,6 +21,9 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 # чтобы кириллица в ответе была читаемой, а не \uXXXX
 app.json.ensure_ascii = False
 db.init_app(app)
+bcrypt.init_app(app)
+app.register_blueprint(auth_bp)
+app.logger.info("TaskFlow started")
 
 ALLOWED_STATUSES = {"open", "in_progress", "done"}
 
@@ -32,6 +43,17 @@ def init_database():
 
 
 init_database()
+
+
+@app.errorhandler(404)
+def not_found(error):
+    return jsonify({"error": "not found"}), 404
+
+
+@app.errorhandler(500)
+def server_error(error):
+    app.logger.exception("Unhandled server error")
+    return jsonify({"error": "internal server error"}), 500
 
 
 def task_to_dict(task):
