@@ -3,6 +3,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request
 
+from auth import auth_bp, bcrypt
 from models import Comment, Project, Task, db
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -13,6 +14,8 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 # чтобы кириллица в ответе была читаемой, а не \uXXXX
 app.json.ensure_ascii = False
 db.init_app(app)
+bcrypt.init_app(app)
+app.register_blueprint(auth_bp)
 
 ALLOWED_STATUSES = {"open", "in_progress", "done"}
 
